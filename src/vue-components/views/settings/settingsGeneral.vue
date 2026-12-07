@@ -25,10 +25,50 @@
         <div class="srow">
             <div class="eleven columns">
                 <h3>{{ $t('lockUserInterface') }}</h3>
+                <div class="srow" style="margin-bottom: 0.5em">
+                    <span class="fa fa-info-circle"></span>
+                    <span class="break-word">{{ $t('lockSettingsStoredOnlyOnThisDevice') }}</span>
+                </div>
                 <div class="srow">
                     <label class="three columns" for="unlockPass">{{ $t('passcodeForUnlockingUserInterface') }}</label>
-                    <input class="five columns" id="unlockPass" type="number" v-model="appSettings.unlockPasscode" @input="appSettings.unlockPasscode = appSettings.unlockPasscode.substring(0, 6); saveAppSettings(appSettings)" :placeholder="$t('noPasscodeBracket')"/>
+                    <input class="five columns" id="unlockPass" type="text" inputmode="numeric" v-model="appSettings.unlockPasscode" @input="appSettings.unlockPasscode = appSettings.unlockPasscode.replace(/\D/g, '').substring(0, 6); saveAppSettings(appSettings)" :placeholder="$t('noPasscodeBracket')"/>
                     <button class="three columns" @click="appSettings.unlockPasscode = null; saveAppSettings(appSettings)">{{ $t('reset') }}</button>
+                </div>
+                <div class="srow">
+                    <accordion :acc-label="$t('advancedOptions')" class="eleven columns">
+                        <div class="srow">
+                            <input id="chkLockedShowFullscreen" type="checkbox" v-model="appSettings.lockedShowFullscreenButton" @change="saveAppSettings(appSettings)"/>
+                            <label for="chkLockedShowFullscreen">{{ $t('showFullscreenButton') }}</label>
+                        </div>
+                        <div class="srow">
+                            <input id="chkLockedShowSearch" type="checkbox" v-model="appSettings.lockedShowSearchButton" @change="saveAppSettings(appSettings)"/>
+                            <label for="chkLockedShowSearch">{{ $t('showSearchButton') }}</label>
+                        </div>
+                        <div class="srow">
+                            <input id="chkLockedOverlay" type="checkbox" v-model="appSettings.lockedOverlayButtons" @change="saveAppSettings(appSettings)"/>
+                            <label for="chkLockedOverlay">{{ $t('overlayButtonsOnGrid') }}</label>
+                        </div>
+                        <div class="srow" v-if="!appSettings.lockedOverlayButtons">
+                            <label class="three columns" for="lockedButtonsBarColor">
+                                <span>{{ $t('buttonsBarColor') }}</span>
+                            </label>
+                            <input id="lockedButtonsBarColor" v-model="appSettings.lockedButtonsBarColor" class="five columns" type="color" @change="saveAppSettings(appSettings)">
+                            <button class="three columns" @click="appSettings.lockedButtonsBarColor = SettingsApp.LOCKED_BUTTONS_BAR_COLOR_DEFAULT; saveAppSettings(appSettings)">{{ $t('reset') }}</button>
+                        </div>
+                        <div class="srow">
+                            <input id="chkLockedDark" type="checkbox" v-model="appSettings.lockedDarkButtons" @change="saveAppSettings(appSettings)"/>
+                            <label for="chkLockedDark">{{ $t('useDarkButtons') }}</label>
+                        </div>
+                        <div class="srow">
+                            <label class="three columns" for="lockedButtonsPosition">{{ $t('buttonsPosition') }}</label>
+                            <select id="lockedButtonsPosition" class="five columns" v-model="appSettings.lockedButtonsPosition" @change="saveAppSettings(appSettings)">
+                                <option :value="SettingsApp.LOCKED_BUTTONS_POS_LEFT">{{ $t('positionLeft') }}</option>
+                                <option :value="SettingsApp.LOCKED_BUTTONS_POS_CENTER">{{ $t('positionCenter') }}</option>
+                                <option :value="SettingsApp.LOCKED_BUTTONS_POS_RIGHT">{{ $t('positionRight') }}</option>
+                            </select>
+                        </div>
+                        <slider-input label="buttonsScale" id="lockedButtonsScale" min="0.5" max="2" step="0.1" :decimals="1" v-model.number="appSettings.lockedButtonsScale" @change="saveAppSettings(appSettings)"/>
+                    </accordion>
                 </div>
             </div>
         </div>
@@ -56,6 +96,7 @@
     import Accordion from "../../components/accordion.vue";
     import SliderInput from '../../modals/input/sliderInput.vue';
     import { settingsSaveMixin } from './settingsSaveMixin';
+    import { SettingsApp } from '../../../js/model/SettingsApp';
 
     export default {
         components: { SliderInput, Accordion},
@@ -63,6 +104,7 @@
         mixins: [settingsSaveMixin],
         data() {
             return {
+                SettingsApp: SettingsApp,
                 appLanguages: i18nService.getAppLanguages(),
                 allLanguages: i18nService.getAllLanguages()
             }

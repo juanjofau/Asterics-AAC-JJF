@@ -10,8 +10,11 @@
             <button tabindex="33" v-show="!metadata.locked" @click="MainVue.showSearchModal()" class="spaced small" :aria-label="$t('search')" :title="$t('searchBtnTitle')"><i class="fas fa-search"/> <span class="hide-mobile">{{ $t('search') }}</span></button>
             <button tabindex="34" @click="systemActionService.enterFullscreen()" class="small" :aria-label="$t('fullscreen')"><i class="fas fa-expand"/> <span class="hide-mobile">{{ $t('fullscreen') }}</span></button>
         </header>
-        <div v-if="metadata && metadata.locked && !metadata.fullscreen" class="floating-controls">
+        <div v-if="metadata && metadata.locked && !metadata.fullscreen"
+             :class="['floating-controls', 'floating-controls-' + appSettings.lockedButtonsPosition.toLowerCase(), { 'floating-controls-overlay': appSettings.lockedOverlayButtons, 'floating-controls-dark': appSettings.lockedDarkButtons }]"
+             :style="{ '--locked-buttons-scale': appSettings.lockedButtonsScale, 'background-color': appSettings.lockedOverlayButtons ? '' : appSettings.lockedButtonsBarColor }">
             <button tabindex="30"
+                    v-if="appSettings.lockedShowFullscreenButton"
                     @click="systemActionService.enterFullscreen()"
                     class="floating-control-button"
                     :aria-label="$t('SYS_ENTER_FULLSCREEN')"
@@ -19,6 +22,7 @@
                 <i class="fas fa-expand"></i>
             </button>
             <button tabindex="31"
+                    v-if="appSettings.lockedShowSearchButton"
                     @click="MainVue.showSearchModal()"
                     class="floating-control-button"
                     :aria-label="$t('search')"
@@ -142,7 +146,8 @@
                 highlightTimeoutHandler: null,
                 highlightedElementId: null,
                 systemActionService: systemActionService,
-                gridUtil: gridUtil
+                gridUtil: gridUtil,
+                appSettings: localStorageService.getAppSettings()
             }
         },
         components: {
@@ -644,16 +649,43 @@
 
 <style scoped>
     .floating-controls {
-        position: fixed;
-        top: 0.2em;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 1000;
-        display: inline-flex;
-        gap: 0.3em;
+        flex: 0 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: calc(0.3em * var(--locked-buttons-scale, 1));
+        padding: calc(0.2em * var(--locked-buttons-scale, 1));
     }
 
+    .floating-controls-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding-bottom: 0;
+        z-index: 1000;
+        pointer-events: none;
+    }
+
+    .floating-controls-overlay .floating-control-button {
+        pointer-events: auto;
+    }
+
+    .floating-controls-left {
+        justify-content: flex-start;
+    }
+
+    .floating-controls-right {
+        justify-content: flex-end;
+    }
+
+    /* sizes relative to the default button font size of 15px, so scale 1 keeps the original dimensions */
     .floating-control-button {
+        font-size: calc(15px * var(--locked-buttons-scale, 1));
+        border-width: 0.2em;
+        border-radius: calc(2em / 15);
+        box-shadow: 0 calc(1em / 15) calc(4em / 15) rgba(0, 0, 0, .6);
+        margin: 0;
         height: 1.4em;
         min-width: 2.5em;
         padding: 0 0.55em;
@@ -687,5 +719,24 @@
 
     .floating-control-button i {
         font-size: 1em;
+    }
+
+    .floating-controls-dark .floating-control-button {
+        background-color: #333333;
+        color: #f8f8f8;
+    }
+
+    .floating-controls-dark .floating-control-button:hover {
+        background-color: #4a4a4a;
+    }
+
+    .floating-controls-dark .floating-control-button:focus:not(:hover):not(:active) {
+        background-color: #333333;
+    }
+
+    @media (hover: none) {
+        .floating-controls-dark .floating-control-button:focus:not(:active) {
+            background-color: #333333;
+        }
     }
 </style>
