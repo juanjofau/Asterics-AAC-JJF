@@ -238,14 +238,12 @@ export default {
                 return;
             }
             let list = this.elements.map(e => (e === element ? Object.assign({}, e, newSize) : e));
-            let preview = this.buildPreview(key, null, list, [element]);
-            preview.origins = [element];
-            this.setPreview(preview);
+            this.setPreview(this.buildPreview(key, null, list, [element]));
         },
         // Drag/resize preview: calculates what is shown, without changing the grid
         buildPreview(key, diff, list, elements, options) {
             let ids = elements.map(e => e.id + '');
-            let preview = { key, diff, origins: diff ? elements : [], destinations: [], indicators: [], shifts: [] };
+            let preview = { key, diff, origins: elements, destinations: [], indicators: [], shifts: [] };
             let info = {};
             let result = gridLayoutUtil.resolveCollisions(list, elements, Object.assign({ info: info }, options));
             preview.replaced = info.replaced;

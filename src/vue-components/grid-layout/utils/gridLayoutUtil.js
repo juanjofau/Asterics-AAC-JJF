@@ -206,40 +206,24 @@ gridLayoutUtil.resolveCollisions = function(gridElements, newElements, options =
     // - fully cover all conflicting elements, each one by a single new element
     // - leave enough space for them at their original position
     if (options.calcNewPos && diff.heldAligned && newElements.every(e => allConflictsFullyCovered(otherElements, e))) {
-        for (let conflict of conflictElements) {
-            conflict.x -= diff.x;
-            conflict.y -= diff.y;
-        }
-        if (conflictElements.every(e => e.x >= 0 && e.y >= 0) && !hasCollisions(gridElements)) {
+        let swapped = conflictElements.map(e => Object.assign({}, e, { x: e.x - diff.x, y: e.y - diff.y }));
+        let unchanged = gridElements.filter(e => !conflictElements.includes(e));
+        if (swapped.every(e => e.x >= 0 && e.y >= 0) && !hasCollisions(unchanged.concat(swapped))) {
+            conflictElements.forEach((e, i) => Object.assign(e, swapped[i]));
             if (options.info) {
                 options.info.replaced = true;
             }
             return gridElements;
         }
-        // not enough space, restore positions
-        for (let conflict of conflictElements) {
-            conflict.x += diff.x;
-            conflict.y += diff.y;
-        }
     }
 
-    // no swap: if the first new element of a row starts right of the beginning of a conflicting element,
-    // all new elements are moved to the right, so that it's placed behind it
+    // no swap: if a conflicting element starts left of the new elements it collides with,
+    // all new elements are moved to the right, so that they are placed behind it
     if (options.calcNewPos) {
-        let moveX = 0;
-        let maxY = gridLayoutUtil.getHeight(newElements);
-        for (let y = 0; y < maxY; y++) {
-            let isInRow = e => e.y <= y && y < e.y + e.height;
-            let firstElement = newElements.filter(isInRow).sort((a, z) => a.x - z.x)[0];
-            if (!firstElement) {
-                continue;
-            }
-            for (let conflict of getConflictingElements(otherElements.filter(isInRow), firstElement)) {
-                if (firstElement.x > conflict.x) {
-                    moveX = Math.max(moveX, conflict.x + conflict.width - firstElement.x);
-                }
-            }
-        }
+        let moveX = Math.max(0, ...conflictElements.map(conflict => {
+            let firstX = Math.min(...getConflictingElements(newElements, conflict).map(e => e.x));
+            return firstX > conflict.x ? conflict.x + conflict.width - firstX : 0;
+        }));
         for (let element of newElements) {
             element.x += moveX;
         }
